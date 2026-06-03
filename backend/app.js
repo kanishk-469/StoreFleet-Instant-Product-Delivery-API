@@ -1,34 +1,80 @@
+import "./env.js";
 import express from "express";
-import dotenv from "dotenv";
-// import path from "path";
+import cors from "cors";
 
-// const configPath = path.resolve("backend", "config", "uat.env");
-// dotenv.config({ path: configPath });
-dotenv.config();
+import productRoute from "./src/features/product/routes/product.routes.js";
+import { errorHandlerMiddleware } from "./src/middlewares/errorHandlerMiddleware.js";
+import userRoute from "./src/features/user/routes/user.routes.js";
 
-import productRoutes from "./src/product/routes/product.routes.js";
-import {
-  errorHandlerMiddleware,
-  handleUncaughtError,
-} from "./middlewares/errorHandlerMiddleware.js";
-import userRoutes from "./src/user/routes/user.routes.js";
 import cookieParser from "cookie-parser";
-import orderRoutes from "./src/order/routes/order.routes.js";
-import bodyParser from "body-parser";
+// import bodyParser from "body-parser";
+
+import orderRoute from "./src/features/order/routes/order.routes.js";
+import authRouter from "./src/features/auth-email-otp/auth.routes.js";
+import helmet from "helmet";
+import morgan from "morgan";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./src/config/swagger.js";
+import authMobileRouter from "./src/features/auth-mobile-otp/authMobile.routes.js";
 
 const app = express();
-app.use(express.json());
 
 /*Need to add at APPLICATION LEVEL MIDDLEWARE, npm i body-parser, external module
 to handle POST request, parse Postman(client) body data and populate to req.body on server*/
-app.use(bodyParser.json()); /* I can use in-built module express.json()*/
+// app.use(bodyParser.json()); /* I can use in-built module express.json()*/
+app.use(express.json());
+
+/////implemented cors browser security policy
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
+    credentials: true,
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+/// Version v22.11.0 assert keyword is not working, that's why i have used fs module
+/*Also create API Documentation*/
+/*Using swagger(OpenAPI Specification Standard) tool which help us to document our APIs 
+for API's clients/consumers , so that they can understand how to use API to get result*/
+/*use npm i swagger-ui-express also refer:- https://swagger.io/docs/, 
+version 2.0 >> https://swagger.io/docs/specification/v2_0/basic-structure/ 
+version 3.0 >> https://swagger.io/docs/specification/v3_0/basic-structure/
+this swagger-ui-express generate a UI, based on swagger.json file */
+// const apiDocs = JSON.parse(fs.readFileSync("./swaggerV3.json", "utf8"));
+// console.log(typeof apiDocs);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use(cookieParser());
 
+////Secure header from attack
+app.use(helmet());
+
+//////morgan for Log details
+app.use(morgan("dev")); // it gives on console ex:>> POST /api/auth-otp/send-otp 200 69.439 ms - 63
+
 // configure routes
-app.use("/api/storefleet/product", productRoutes);
-app.use("/api/storefleet/user", userRoutes);
-app.use("/api/storefleet/order", orderRoutes);
+
+////For all request related to product, redirected to product routes
+///http://localhost:3000/api/storefleet/product
+app.use("/api/storefleet/product", productRoute);
+
+/////For all request related to OTP Auth send-otp and verify-otp routes
+///http://localhost:3000/api/storefleet/auth-otp
+app.use("/api/storefleet/auth-email-otp", authRouter);
+
+/////For all request related to OTP Auth send-otp and verify-otp routes
+///http://localhost:3000/api/storefleet/auth-mobile-otp
+app.use("/api/storefleet/auth-mobile-otp", authMobileRouter);
+
+//For all request related to user, redirect to user routes
+//http://localhost:3000/api/storefleet/user
+app.use("/api/storefleet/user", userRoute);
+
+//For all request related to order, redirect to order routes
+//http://localhost:3000/api/storefleet/order
+app.use("/api/storefleet/order", orderRoute);
 
 // errorHandlerMiddleware , App level error handler
 /*How do we create a error handler at application level?? , 

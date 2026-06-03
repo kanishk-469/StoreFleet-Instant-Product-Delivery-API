@@ -1,5 +1,5 @@
 import app from "./app.js";
-import { connectDB } from "./config/db.js";
+import { connectDB } from "./src/config/db.js";
 
 const serverStar = app.listen(process.env.PORT, async (err) => {
   if (err) {
